@@ -20,10 +20,14 @@ export function apiGet(path, { signal } = {}) {
   return request(path, { signal });
 }
 
-export function apiPost(path, data) {
+/** Pass the login token for routes that need one. */
+export function apiPost(path, data, token) {
   return request(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
     body: JSON.stringify(data),
   });
 }

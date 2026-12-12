@@ -1,6 +1,6 @@
 # Library Management System
 
-A library's book catalog: an API built with NestJS, Prisma and PostgreSQL (`api/`), and a React website for browsing books, keeping a reading list and requesting spaces (`client/`).
+A library's book catalog: an API built with NestJS, Prisma and PostgreSQL (`api/`), and a React website for browsing books, borrowing them and booking spaces (`client/`).
 
 ## Setup
 
@@ -55,7 +55,7 @@ The API runs at `http://localhost:3000`. To browse the data, run `npx prisma stu
 | --- | --- |
 | `/` | A grid of books with search, a genre filter and page buttons |
 | `/books/:id` | One book's full details |
-| `/reading-list` | Books the visitor has saved, with remove and clear buttons |
+| `/reading-list` | Books the visitor has saved. Logged-in users can request to borrow them |
 | `/login`, `/register` | Forms that log in or create a patron account |
 | `/book-space` | A form for booking a space. Only for logged-in users |
 
@@ -67,9 +67,9 @@ The API runs at `http://localhost:3000`. To browse the data, run `npx prisma stu
 - **`AuthContext`** holds the login token and user, also saved in `localStorage`. An expired token counts as logged out. Any script running on the page can read `localStorage`, so a production site should consider an `HttpOnly` cookie instead.
 - **`ProtectedRoute`** sends visitors without a token to `/login`, then back to the page they wanted. This only controls what the website shows; the API must check the token itself.
 
-### Not connected yet
+### Not built yet
 
-The API has no endpoints for spaces, bookings or borrow requests. The booking form checks its input and then says that nothing was sent. Its list of spaces is sample data.
+The website has no librarian pages. Librarians manage borrow requests and view bookings through the API, for example with Postman.
 
 ## API
 
@@ -83,6 +83,12 @@ The API has no endpoints for spaces, bookings or borrow requests. The booking fo
 | GET | `/books`, `/books/:id` | Public | List books or get one |
 | POST | `/books` | Librarian | Create a book |
 | PATCH, DELETE | `/books/:id` | Librarian | Update or delete a book |
+| POST | `/borrow-requests` | Logged in | Request to borrow the books in `bookIds` |
+| GET | `/borrow-requests` | Librarian | List requests, optionally by `status` |
+| PATCH | `/borrow-requests/:id` | Librarian | Approve, reject or return a request |
+| GET | `/spaces` | Public | List the spaces that can be booked |
+| POST | `/bookings` | Logged in | Book a space |
+| GET | `/bookings` | Librarian | List all bookings |
 
 `GET /books` accepts these optional query parameters, which can be combined:
 
@@ -92,7 +98,7 @@ The API has no endpoints for spaces, bookings or borrow requests. The booking fo
 
 For example: `/books?genreId=3&search=tolkien&page=1&limit=5`
 
-Librarian routes need an `Authorization: Bearer <accessToken>` header. Without a valid token they return 401, and with a patron's token they return 403. Tokens expire after one hour.
+Logged-in and librarian routes need an `Authorization: Bearer <accessToken>` header. Without a valid token they return 401. Librarian routes return 403 for a patron's token. Tokens expire after one hour.
 
 ### Auth decisions
 
@@ -100,9 +106,26 @@ Librarian routes need an `Authorization: Bearer <accessToken>` header. Without a
 - **Passwords are hashed with bcrypt** and never returned by the API.
 - **The role is read from the database on each authenticated request**, so role changes take effect immediately.
 
+### Borrowing and fines
+
+- **One request per book.** Sending a reading list creates a separate request for each book, because each can be approved, returned and fined separately.
+- **Status changes follow a fixed order.** `PENDING` becomes `APPROVED` or `REJECTED`, and `APPROVED` becomes `RETURNED`. Anything else returns 409.
+- **Approving sets the due date**, 14 days ahead unless the librarian sends a `dueDate`. It returns 409 if every copy is already on loan.
+- **Returning calculates the fine.** Each day late costs 0.50, and part of a day counts as a full day. The calculation is a pure function in `fine-calculator.ts`, so it can be tested without a database. The loan length and rate are constants in `borrow-requests.service.ts`.
+
+### Booking conflicts
+
+Two bookings overlap when each one starts before the other ends. Back-to-back bookings are allowed. The API locks the space while it checks and saves, so two people booking the same time at the same moment can't both succeed.
+
+Times are sent with a time zone, such as `2026-03-10T14:00:00Z`. The database also has a `CANCELLED` booking status, which the conflict check ignores, but there is no endpoint for cancelling yet.
+
+### Unit tests
+
+Run `npm test` in `api/` to test the fine calculator.
+
 ### Testing with Postman
 
-Import `docs/postman_collection.json`, set the `librarianEmail` and `librarianPassword` collection variables to the values in your `.env`, and run the whole collection in order. It saves tokens and ids between requests, and deletes the test book and genre at the end. The test patron account stays in the database.
+Import `docs/postman_collection.json`, set the `librarianEmail` and `librarianPassword` collection variables to the values in your `.env`, and run the whole collection in order. It saves tokens and ids between requests, and deletes the test book and genre it creates. Each run leaves one patron account, one returned borrow request and one booking in the database.
 
 ## Data Model
 
@@ -111,6 +134,9 @@ Import `docs/postman_collection.json`, set the `librarianEmail` and `librarianPa
 | `User` | A person using the library | unique `email`, hashed `password`, `role` |
 | `Genre` | A catalog category | unique `name` |
 | `Book` | A title in the catalog | unique `isbn`, `totalCopies`, `genreId` |
+| `BorrowRequest` | One user borrowing one book | `status`, `dueDate`, `returnDate`, `fineAmount` |
+| `Space` | A room that can be booked | unique `name` |
+| `Booking` | One user booking one space | `startTime`, `endTime`, `status` |
 
 One `Genre` has many `Book`s, and each `Book` belongs to exactly one `Genre`.
 
@@ -132,4 +158,6 @@ The trade-off is that showing a book with its genre name needs a join, which Pri
 - **`Role` is an enum.** The roles are a small, fixed set that the code depends on, so the database rejects anything except `PATRON` and `LIBRARIAN`. Genres are a table because librarians may add or rename them. New users default to `PATRON`, the less privileged role.
 - **Deleting a genre is restricted.** `onDelete: Restrict` stops a genre from being deleted while books still use it.
 - **One genre per book.** This keeps the catalog simple. Supporting several genres per book would need a many-to-many relation.
+- **Fines are stored as `Decimal`**, which keeps exact amounts. The API returns them as text, such as `"1.5"`.
+- **Books with borrow requests can't be deleted**, so the loan and fine history is kept.
 - **The seed uses upserts.** Running it again doesn't create duplicates. Its `isbn` values are sample identifiers, not real ISBNs.

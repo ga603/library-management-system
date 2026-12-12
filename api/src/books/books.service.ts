@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookDto } from './dto/create-book.dto';
@@ -78,7 +83,11 @@ export class BooksService {
     });
   }
 
-  remove(id: number) {
+  async remove(id: number) {
+    const requestCount = await this.prisma.borrowRequest.count({ where: { bookId: id } });
+    if (requestCount > 0) {
+      throw new ConflictException(`Book ${id} has borrow requests and cannot be deleted`);
+    }
     return this.prisma.book.delete({ where: { id } });
   }
 

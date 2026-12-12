@@ -5,6 +5,8 @@ const prisma = new PrismaClient();
 
 const genres = ['Fiction', 'Science Fiction', 'Fantasy', 'Mystery'];
 
+const spaces = ['Study Room A', 'Study Room B', 'Meeting Room', 'Computer Lab'];
+
 // The isbn values are sample catalog identifiers, not the real ISBNs.
 const books = [
   { title: 'Things Fall Apart', author: 'Chinua Achebe', isbn: 'SAMPLE-0001', publishedYear: 1958, totalCopies: 2, genre: 'Fiction' },
@@ -62,10 +64,14 @@ async function main(): Promise<void> {
     });
   }
 
+  for (const name of spaces) {
+    await prisma.space.upsert({ where: { name }, update: {}, create: { name } });
+  }
+
   await seedLibrarian();
 
   console.log(
-    `Seed complete: ${await prisma.genre.count()} genres, ${await prisma.book.count()} books.`,
+    `Seed complete: ${await prisma.genre.count()} genres, ${await prisma.book.count()} books, ${await prisma.space.count()} spaces.`,
   );
 }
 
