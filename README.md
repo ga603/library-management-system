@@ -1,6 +1,6 @@
 # Library Management System
 
-A library's book catalog: an API built with NestJS, Prisma and PostgreSQL (`api/`), and a React website for browsing and searching books (`client/`).
+A library's book catalog: an API built with NestJS, Prisma and PostgreSQL (`api/`), and a React website for browsing books, keeping a reading list and requesting spaces (`client/`).
 
 ## Setup
 
@@ -55,8 +55,21 @@ The API runs at `http://localhost:3000`. To browse the data, run `npx prisma stu
 | --- | --- |
 | `/` | A grid of books with search, a genre filter and page buttons |
 | `/books/:id` | One book's full details |
+| `/reading-list` | Books the visitor has saved, with remove and clear buttons |
+| `/login`, `/register` | Forms that log in or create a patron account |
+| `/book-space` | A form for booking a space. Only for logged-in users |
 
 `HomePage` holds the search text and selected genre. `SearchBar` and `GenreFilter` change them, and `BookGrid` uses them to request `GET /books`. The search waits until typing pauses for 400 ms, so it doesn't send a request for every letter.
+
+### Shared state
+
+- **`ReadingListContext`** holds the reading list in a reducer with three actions: `ADD_BOOK`, `REMOVE_BOOK` and `CLEAR_LIST`. The list is saved in `localStorage`, so it survives a refresh but belongs to the browser, not the account.
+- **`AuthContext`** holds the login token and user, also saved in `localStorage`. An expired token counts as logged out. Any script running on the page can read `localStorage`, so a production site should consider an `HttpOnly` cookie instead.
+- **`ProtectedRoute`** sends visitors without a token to `/login`, then back to the page they wanted. This only controls what the website shows; the API must check the token itself.
+
+### Not connected yet
+
+The API has no endpoints for spaces, bookings or borrow requests. The booking form checks its input and then says that nothing was sent. Its list of spaces is sample data.
 
 ## API
 

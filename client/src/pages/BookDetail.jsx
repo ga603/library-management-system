@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { apiGet } from '../api.js';
 import BookCover from '../components/BookCover.jsx';
+import ReadingListButton from '../components/ReadingListButton.jsx';
 
 export default function BookDetail() {
   const { id } = useParams();
@@ -80,6 +81,7 @@ export default function BookDetail() {
             <dt>Total copies</dt>
             <dd>{book.totalCopies}</dd>
           </dl>
+          <ReadingListButton book={book} />
         </div>
       </article>
     </>
