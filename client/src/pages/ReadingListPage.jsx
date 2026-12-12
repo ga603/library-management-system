@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { apiPost } from '../api.js';
+import { apiPost, getErrorMessage } from '../api.js';
 import BookCard from '../components/BookCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReadingList } from '../context/ReadingListContext.jsx';
@@ -25,7 +25,7 @@ export default function ReadingListPage() {
         logout();
         setError('Your login has expired. Log in again to borrow.');
       } else {
-        setError(err.status ? err.message : 'The library server could not be reached. Try again.');
+        setError(getErrorMessage(err));
       }
     } finally {
       setSubmitting(false);
@@ -43,7 +43,7 @@ export default function ReadingListPage() {
               <h2>Borrow request sent</h2>
               <p>
                 You asked to borrow {sentCount} {sentCount === 1 ? 'book' : 'books'}. A librarian
-                will review your request.
+                will review your request. Follow it in <Link to="/my-library">My library</Link>.
               </p>
             </>
           ) : (

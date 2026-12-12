@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { apiGet } from '../api.js';
+import { apiGet, getErrorMessage } from '../api.js';
 import BookCard from './BookCard.jsx';
+import Pagination from './Pagination.jsx';
 
 const PAGE_SIZE = 12;
+const SLOW_AFTER_MS = 4000;
 
 export default function BookGrid({ genreId, search }) {
   const [page, setPage] = useState(1);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  const [isSlow, setIsSlow] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -29,11 +32,21 @@ export default function BookGrid({ genreId, search }) {
     return () => controller.abort();
   }, [genreId, search, page, attempt]);
 
+  // The free hosting plan stops the API when nobody uses it, and starting it
+  // again takes a while. Explain a long wait.
+  const isLoading = !result && !error;
+  useEffect(() => {
+    setIsSlow(false);
+    if (!isLoading) return undefined;
+    const timer = setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
+
   if (error) {
     return (
       <div className="message" role="alert">
         <h2>The books could not be loaded</h2>
-        <p>Check that the library server is running, then try again.</p>
+        <p>{getErrorMessage(error)}</p>
         <button type="button" onClick={() => setAttempt(attempt + 1)}>
           Try again
         </button>
@@ -44,7 +57,11 @@ export default function BookGrid({ genreId, search }) {
   if (!result) {
     return (
       <div role="status">
-        <p className="result-count">Loading books…</p>
+        <p className="result-count">
+          {isSlow
+            ? 'The library server is waking up. This can take up to a minute…'
+            : 'Loading books…'}
+        </p>
         <div className="grid" aria-hidden="true">
           {Array.from({ length: PAGE_SIZE }, (_, index) => (
             <div key={index} className="cover cover-loading" />
@@ -79,23 +96,7 @@ export default function BookGrid({ genreId, search }) {
           <BookCard key={book.id} book={book} />
         ))}
       </div>
-      {meta.totalPages > 1 && (
-        <nav className="pagination" aria-label="Pages">
-          <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Previous
-          </button>
-          <span>
-            Page {page} of {meta.totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= meta.totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </button>
-        </nav>
-      )}
+      <Pagination page={page} totalPages={meta.totalPages} onChange={setPage} />
     </>
   );
 }

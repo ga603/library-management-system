@@ -33,7 +33,7 @@ a {
   outline-offset: 3px;
 }
 
-.site-header,
+.site-header-content,
 main {
   max-width: 72rem;
   margin: 0 auto;
@@ -59,6 +59,11 @@ h1 {
 
 /* Navbar */
 .site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.site-header-content {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -112,6 +117,7 @@ h1 {
 
 input,
 select,
+textarea,
 button {
   min-height: 2.75rem;
   padding: 0 0.85rem;
@@ -298,6 +304,281 @@ button:disabled {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
+}
+
+/* Reviews */
+.stars {
+  position: relative;
+  display: inline-block;
+  color: #b9c0cb;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.stars-filled {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  color: #b36b00;
+}
+
+.book-rating {
+  color: var(--muted);
+}
+
+.detail .book-rating {
+  margin: -1rem 0 1.5rem;
+}
+
+.reviews {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 44rem;
+  margin-top: 3rem;
+}
+
+.review-form {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+textarea {
+  padding: 0.6rem 0.85rem;
+  resize: vertical;
+}
+
+.star-input {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.star-input legend {
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.star-input label {
+  position: relative;
+  padding: 0 0.2rem;
+  font-size: 2rem;
+  line-height: 1.3;
+  color: #8d96a4;
+  cursor: pointer;
+}
+
+.star-input label.selected {
+  color: #b36b00;
+}
+
+.star-input input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.star-input label:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  border-radius: 4px;
+}
+
+.review-list,
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-list li {
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.review-comment {
+  margin-top: 0.35rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* My library */
+.section {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2.25rem;
+}
+
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.row-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #414b5a;
+  background: #e1e5eb;
+  border-radius: 4px;
+}
+
+.badge-pending {
+  color: #6b4300;
+  background: #fbe9c6;
+}
+
+.badge-approved,
+.badge-confirmed {
+  color: #17445a;
+  background: #d5e8f0;
+}
+
+.hint {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.intro {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Admin */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin: 1.25rem 0 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  padding: 0.6rem 0;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.tabs a:hover,
+.tabs a.active {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.toolbar .field {
+  max-width: 28rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  padding: 0.7rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+th {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+td .hint {
+  display: block;
+}
+
+td .actions {
+  flex-wrap: nowrap;
+}
+
+td button {
+  min-height: 2.25rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 0;
+  border-radius: 8px;
+}
+
+dialog::backdrop {
+  background: rgb(20 28 40 / 0.5);
+}
+
+dialog form {
+  display: grid;
+  gap: 1rem;
+}
+
+dialog input,
+dialog select {
+  width: 100%;
+  min-width: 0;
 }
 
 /* Loading, error and empty messages */

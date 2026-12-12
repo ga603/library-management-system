@@ -12,6 +12,9 @@ export default function HomePage() {
     <>
       <title>Library Catalog</title>
       <h1>Find a book</h1>
+      <p className="intro">
+        Search the catalog, save books to your reading list, then request to borrow them.
+      </p>
       <div className="filters">
         <SearchBar onSearch={setSearch} />
         <GenreFilter value={genreId} onChange={setGenreId} />

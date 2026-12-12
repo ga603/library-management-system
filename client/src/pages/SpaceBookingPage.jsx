@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
-import { apiGet, apiPost } from '../api.js';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { apiPost, getErrorMessage } from '../api.js';
+import LoadState from '../components/LoadState.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { formatTimeRange } from '../format.js';
+import { useApi } from '../hooks/useApi.js';
 
 const EMPTY_FORM = { spaceId: '', date: '', startTime: '', endTime: '' };
-const UNREACHABLE = 'The library server could not be reached. Try again.';
 
 /** Today's date in the user's time zone, as YYYY-MM-DD. */
 function getToday() {
@@ -15,26 +18,11 @@ function getToday() {
 
 export default function SpaceBookingPage() {
   const { token, logout } = useAuth();
-  const [spaces, setSpaces] = useState(null);
-  const [spacesFailed, setSpacesFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { data: spaces, error: spacesError, reload } = useApi('/spaces');
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState('');
   const [booking, setBooking] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setSpacesFailed(false);
-
-    apiGet('/spaces', { signal: controller.signal })
-      .then(setSpaces)
-      .catch(() => {
-        if (!controller.signal.aborted) setSpacesFailed(true);
-      });
-
-    return () => controller.abort();
-  }, [attempt]);
 
   function handleChange(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
@@ -76,24 +64,14 @@ export default function SpaceBookingPage() {
       if (err.status === 401) {
         logout(); // The login expired. ProtectedRoute then shows the login page.
       } else {
-        setError(err.status ? err.message : UNREACHABLE);
+        setError(getErrorMessage(err));
       }
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (spacesFailed) {
-    return (
-      <div className="message" role="alert">
-        <h1>The spaces could not be loaded</h1>
-        <p>Check that the library server is running, then try again.</p>
-        <button type="button" onClick={() => setAttempt(attempt + 1)}>
-          Try again
-        </button>
-      </div>
-    );
-  }
+  if (spacesError) return <LoadState error={spacesError} onRetry={reload} />;
 
   return (
     <div className="form-page">
@@ -161,11 +139,8 @@ export default function SpaceBookingPage() {
         {booking && (
           <p className="form-note" role="status">
             <strong>{booking.space.name} is booked.</strong>{' '}
-            {new Date(booking.startTime).toLocaleString([], {
-              dateStyle: 'full',
-              timeStyle: 'short',
-            })}{' '}
-            to {new Date(booking.endTime).toLocaleTimeString([], { timeStyle: 'short' })}
+            {formatTimeRange(booking.startTime, booking.endTime)}. See it in{' '}
+            <Link to="/my-library">My library</Link>.
           </p>
         )}
       </form>

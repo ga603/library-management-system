@@ -1,13 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { apiPost } from '../api.js';
+import { apiPost, getErrorMessage } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
-
-function getErrorMessage(error) {
-  if (!error.status) return 'The library server could not be reached. Try again.';
-  if (error.status === 409) return 'An account with this email already exists. Log in instead.';
-  return error.message;
-}
 
 export default function RegisterPage() {
   const { token, saveSession } = useAuth();
@@ -33,7 +27,11 @@ export default function RegisterPage() {
       // saveSession stores the returned JWT in localStorage.
       saveSession(await apiPost('/auth/register', { ...form, name: form.name.trim() }));
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(
+        err.status === 409
+          ? 'An account with this email already exists. Log in instead.'
+          : getErrorMessage(err),
+      );
       setSubmitting(false);
     }
   }

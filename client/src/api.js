@@ -1,11 +1,20 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
 /**
- * Calls the API and returns the JSON response. Throws an error if it fails;
- * `error.status` is the HTTP status, or undefined if the API can't be reached.
+ * Calls the API and returns the JSON response. Pass the login token for routes
+ * that need one. Throws an error if it fails; `error.status` is the HTTP
+ * status, or undefined if the API can't be reached.
  */
-async function request(path, options) {
-  const response = await fetch(`${API_URL}${path}`, options);
+async function request(method, path, { data, token, signal } = {}) {
+  const response = await fetch(`${API_URL}${path}`, {
+    method,
+    signal,
+    headers: {
+      ...(data && { 'Content-Type': 'application/json' }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body: data && JSON.stringify(data),
+  });
   if (!response.ok) {
     // Validation errors from the API come as a list of messages.
     const body = await response.json().catch(() => ({}));
@@ -16,18 +25,15 @@ async function request(path, options) {
   return response.json();
 }
 
-export function apiGet(path, { signal } = {}) {
-  return request(path, { signal });
-}
+export const apiGet = (path, options) => request('GET', path, options);
+export const apiPost = (path, data, token) => request('POST', path, { data, token });
+export const apiPut = (path, data, token) => request('PUT', path, { data, token });
+export const apiPatch = (path, data, token) => request('PATCH', path, { data, token });
+export const apiDelete = (path, token) => request('DELETE', path, { token });
 
-/** Pass the login token for routes that need one. */
-export function apiPost(path, data, token) {
-  return request(path, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token && { Authorization: `Bearer ${token}` }),
-    },
-    body: JSON.stringify(data),
-  });
+/** Turns an error from the functions above into a message for the user. */
+export function getErrorMessage(error) {
+  return error.status
+    ? error.message
+    : 'The library server could not be reached. Try again in a moment.';
 }

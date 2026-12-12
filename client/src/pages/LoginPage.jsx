@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { apiPost } from '../api.js';
+import { apiPost, getErrorMessage } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function LoginPage() {
@@ -27,7 +27,7 @@ export default function LoginPage() {
       // saveSession stores the returned JWT in localStorage.
       saveSession(await apiPost('/auth/login', form));
     } catch (err) {
-      setError(err.status ? err.message : 'The library server could not be reached. Try again.');
+      setError(getErrorMessage(err));
       setSubmitting(false);
     }
   }
