@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL;
+// A slash at the end of the address would turn /books into //books, which the API rejects.
+const API_URL = import.meta.env.VITE_API_URL.replace(/\/+$/, '');
 
 /**
  * Calls the API and returns the JSON response. Pass the login token for routes
