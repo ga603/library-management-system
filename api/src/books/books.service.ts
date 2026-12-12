@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { BorrowStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
@@ -44,7 +44,7 @@ export class BooksService {
       ];
     }
 
-    const [data, total] = await this.prisma.$transaction([
+    const [books, total] = await this.prisma.$transaction([
       this.prisma.book.findMany({
         where,
         include: { genre: true },
@@ -56,7 +56,7 @@ export class BooksService {
     ]);
 
     return {
-      data,
+      data: await this.addRatings(books),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
   }
@@ -69,7 +69,11 @@ export class BooksService {
     if (!book) {
       throw new NotFoundException(`Book ${id} not found`);
     }
-    return book;
+    const onLoan = await this.prisma.borrowRequest.count({
+      where: { bookId: id, status: BorrowStatus.APPROVED },
+    });
+    const [bookWithRating] = await this.addRatings([book]);
+    return { ...bookWithRating, availableCopies: Math.max(book.totalCopies - onLoan, 0) };
   }
 
   async update(id: number, dto: UpdateBookDto) {
@@ -89,6 +93,24 @@ export class BooksService {
       throw new ConflictException(`Book ${id} has borrow requests and cannot be deleted`);
     }
     return this.prisma.book.delete({ where: { id } });
+  }
+
+  /** Adds each book's average rating (null without reviews) and review count. */
+  private async addRatings<T extends { id: number }>(books: T[]) {
+    const ratings = await this.prisma.review.groupBy({
+      by: ['bookId'],
+      where: { bookId: { in: books.map((book) => book.id) } },
+      _avg: { rating: true },
+      _count: true,
+    });
+    return books.map((book) => {
+      const rating = ratings.find((row) => row.bookId === book.id);
+      return {
+        ...book,
+        averageRating: rating?._avg.rating ?? null,
+        reviewCount: rating?._count ?? 0,
+      };
+    });
   }
 
   private async assertGenreExists(id: number): Promise<void> {

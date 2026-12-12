@@ -39,6 +39,11 @@ export class BorrowRequestsController {
     return this.borrowRequestsService.findAll(status);
   }
 
+  @Get('mine')
+  findMine(@CurrentUser() user: AuthUser) {
+    return this.borrowRequestsService.findMine(user.id);
+  }
+
   @Patch(':id')
   @Roles(Role.LIBRARIAN)
   updateStatus(

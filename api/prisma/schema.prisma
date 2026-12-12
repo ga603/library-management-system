@@ -23,6 +23,7 @@ model User {
 
   borrowRequests BorrowRequest[]
   bookings       Booking[]
+  reviews        Review[]
 }
 
 model Genre {
@@ -44,6 +45,7 @@ model Book {
   updatedAt     DateTime @updatedAt
 
   borrowRequests BorrowRequest[]
+  reviews        Review[]
 
   @@index([genreId])
 }
@@ -97,4 +99,19 @@ model Booking {
 
   @@index([userId])
   @@index([spaceId, startTime])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId    Int
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  rating    Int // 1 to 5
+  comment   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, bookId]) // one review per person per book
+  @@index([bookId])
 }

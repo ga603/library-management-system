@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { AuthUser, CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -22,5 +31,15 @@ export class BookingsController {
   @Roles(Role.LIBRARIAN)
   findAll() {
     return this.bookingsService.findAll();
+  }
+
+  @Get('mine')
+  findMine(@CurrentUser() user: AuthUser) {
+    return this.bookingsService.findMine(user.id);
+  }
+
+  @Patch(':id/cancel')
+  cancel(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return this.bookingsService.cancel(id, user);
   }
 }
