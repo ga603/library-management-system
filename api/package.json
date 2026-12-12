@@ -10,7 +10,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "prisma db seed",
-    "test": "jest"
+    "test": "jest --runInBand",
+    "test:e2e": "prisma generate && jest --config test/jest-e2e.json --runInBand --forceExit"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
@@ -34,19 +35,40 @@
   },
   "devDependencies": {
     "@jest/globals": "^29.7.0",
+    "@nestjs/testing": "^11.2.12",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "@types/passport-jwt": "^4.0.2",
+    "@types/supertest": "^7.2.1",
+    "embedded-postgres": "^19.0.0-beta.20",
     "jest": "^29.7.0",
     "prisma": "^6.19.3",
+    "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
   "jest": {
-    "preset": "ts-jest",
     "testEnvironment": "node",
-    "rootDir": "src"
+    "rootDir": "src",
+    "testRegex": ".spec.ts$",
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "isolatedModules": true,
+          "diagnostics": {
+            "ignoreCodes": [
+              151001,
+              151002
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=22.12 <25"
   }
 }

@@ -1,0 +1,21 @@
+{
+  "testEnvironment": "node",
+  "testRegex": ".e2e-spec.ts$",
+  "globalSetup": "./global-setup.mjs",
+  "globalTeardown": "./global-teardown.mjs",
+  "testTimeout": 30000,
+  "transform": {
+    "^.+\\.ts$": [
+      "ts-jest",
+      {
+        "isolatedModules": true,
+        "diagnostics": {
+          "ignoreCodes": [
+            151001,
+            151002
+          ]
+        }
+      }
+    ]
+  }
+}
