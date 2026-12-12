@@ -13,7 +13,13 @@ You need Node.js 20+ and a hosted PostgreSQL database (for example, Neon or Supa
    npm install
    ```
 
-2. Copy `api/.env.example` to `api/.env` and set `DATABASE_URL` to your database's connection string. `.env` is ignored by Git.
+2. Copy `api/.env.example` to `api/.env` and fill in the values. `.env` is ignored by Git.
+
+   | Variable | Purpose |
+   | --- | --- |
+   | `DATABASE_URL` | Your database's connection string |
+   | `JWT_SECRET` | A long random string used to sign login tokens |
+   | `SEED_LIBRARIAN_EMAIL`, `SEED_LIBRARIAN_PASSWORD` | Login for the librarian account the seed creates |
 
 3. Create the tables and insert the sample data:
 
@@ -29,15 +35,48 @@ You need Node.js 20+ and a hosted PostgreSQL database (for example, Neon or Supa
    npm start
    ```
 
-To browse the data, run `npx prisma studio`.
+The API runs at `http://localhost:3000`. To browse the data, run `npx prisma studio`.
+
+## API
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | Public | Create a patron account and get a token |
+| POST | `/auth/login` | Public | Log in and get a token |
+| GET | `/genres`, `/genres/:id` | Public | List genres or get one |
+| POST | `/genres` | Librarian | Create a genre |
+| PATCH, DELETE | `/genres/:id` | Librarian | Update or delete a genre |
+| GET | `/books`, `/books/:id` | Public | List books or get one |
+| POST | `/books` | Librarian | Create a book |
+| PATCH, DELETE | `/books/:id` | Librarian | Update or delete a book |
+
+`GET /books` accepts these optional query parameters, which can be combined:
+
+- `genreId`: only books in this genre
+- `search`: text to find in the title or author, ignoring case
+- `page` (default 1) and `limit` (default 10, maximum 100)
+
+For example: `/books?genreId=3&search=tolkien&page=1&limit=5`
+
+Librarian routes need an `Authorization: Bearer <accessToken>` header. Without a valid token they return 401, and with a patron's token they return 403. Tokens expire after one hour.
+
+### Auth decisions
+
+- **Registration always creates a `PATRON`.** A `role` sent in the request is ignored, so nobody can make themselves a librarian. The seed script creates the first librarian.
+- **Passwords are hashed with bcrypt** and never returned by the API.
+- **The role is read from the database on each authenticated request**, so role changes take effect immediately.
+
+### Testing with Postman
+
+Import `docs/postman_collection.json`, set the `librarianEmail` and `librarianPassword` collection variables to the values in your `.env`, and run the whole collection in order. It saves tokens and ids between requests, and deletes the test book and genre at the end. The test patron account stays in the database.
 
 ## Data Model
 
 | Model | Purpose | Key fields |
 | --- | --- | --- |
-| `User` | A person using the library | unique `email`, `role` |
+| `User` | A person using the library | unique `email`, hashed `password`, `role` |
 | `Genre` | A catalog category | unique `name` |
-| `Book` | A title in the catalog | unique `isbn`, `genreId` |
+| `Book` | A title in the catalog | unique `isbn`, `totalCopies`, `genreId` |
 
 One `Genre` has many `Book`s, and each `Book` belongs to exactly one `Genre`.
 
