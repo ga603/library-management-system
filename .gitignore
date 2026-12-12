@@ -4,3 +4,7 @@ dist/
 .env.*
 !.env.example
 *.log
+
+# The client .env only holds a public URL, so it is committed.
+# Never put secrets in it: VITE_ values end up in the browser.
+!client/.env

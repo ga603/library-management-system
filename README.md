@@ -1,10 +1,10 @@
 # Library Management System
 
-The API and data layer for a library's book catalog, built with NestJS, Prisma and PostgreSQL.
+A library's book catalog: an API built with NestJS, Prisma and PostgreSQL (`api/`), and a React website for browsing and searching books (`client/`).
 
 ## Setup
 
-You need Node.js 20+ and a hosted PostgreSQL database (for example, Neon or Supabase).
+You need Node.js 22.12+ and a hosted PostgreSQL database (for example, Neon or Supabase).
 
 1. Install the dependencies:
 
@@ -36,6 +36,27 @@ You need Node.js 20+ and a hosted PostgreSQL database (for example, Neon or Supa
    ```
 
 The API runs at `http://localhost:3000`. To browse the data, run `npx prisma studio`.
+
+5. In a second terminal, starting from the project folder, start the website:
+
+   ```bash
+   cd client
+   npm install
+   npm run dev
+   ```
+
+   Open the address it prints, usually `http://localhost:5173`. The API must be running too.
+
+   `client/.env` sets `VITE_API_URL`, the address of the API. It is committed because it isn't secret: Vite puts `VITE_` values into the code sent to the browser, so never store a password or key there.
+
+## Website
+
+| Page | Shows |
+| --- | --- |
+| `/` | A grid of books with search, a genre filter and page buttons |
+| `/books/:id` | One book's full details |
+
+`HomePage` holds the search text and selected genre. `SearchBar` and `GenreFilter` change them, and `BookGrid` uses them to request `GET /books`. The search waits until typing pauses for 400 ms, so it doesn't send a request for every letter.
 
 ## API
 
